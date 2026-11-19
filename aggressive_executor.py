@@ -148,10 +148,8 @@ def decide_trades(signals: dict, open_positions: dict, max_positions: int,
         is_short = pos["size"] < 0
 
         action = info["action"]
-        if (action == "sell_exit" and is_long) or \
-           (action == "cover_short" and is_short) or \
-           (action == "buy" and is_short) or \
-           (action == "enter_short" and is_long):
+        direction = signal_direction(action)
+        if (is_long and direction != "long") or (is_short and direction != "short"):
             trades.append({
                 "ticker": ticker, "hl_coin": hl_coin,
                 "action": "close",
