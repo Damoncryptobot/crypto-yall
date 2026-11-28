@@ -313,21 +313,20 @@ def signal_direction(action: str):
     return None
 
 def get_total_equity(info, address: str) -> float:
-    """Perps account value; when flat, fall back to spot USDC (Unified Account)."""
+    """Total account value. In Unified Account mode the perps value only counts
+    collateral in use, so add up spot USDC plus unrealized PNL instead."""
     perp = get_account_equity(info, address)
     try:
         state = info.user_state(address)
-        has_positions = any(
-            float(p["position"]["szi"]) != 0 for p in state.get("assetPositions", [])
+        upnl = sum(
+            float(p["position"]["unrealizedPnl"]) for p in state.get("assetPositions", [])
         )
-        if has_positions:
-            return perp
         spot = info.spot_user_state(address)
         usdc = sum(
             float(b["total"]) for b in spot.get("balances", []) if b.get("coin") == "USDC"
         )
-        total = max(perp, usdc)
-        print(f"Equity check (flat): perps={perp:.2f} spot_usdc={usdc:.2f} -> {total:.2f}")
+        total = max(perp, usdc + upnl)
+        print(f"Equity check: perps={perp:.2f} spot_usdc={usdc:.2f} upnl={upnl:.2f} -> {total:.2f}")
         return total
     except Exception as e:
         print(f"Equity fallback failed: {e}")
