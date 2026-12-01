@@ -5,6 +5,10 @@ on:
     - cron: '7,37 * * * *'    # Every 30 minutes
   workflow_dispatch: {}
 
+concurrency:
+  group: execute-aggressive
+  cancel-in-progress: false
+
 jobs:
   trade:
     runs-on: ubuntu-latest
