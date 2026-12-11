@@ -39,6 +39,9 @@ from hyperliquid_executor import (
 )
 from backtester import get_asset_profile
 
+# Coins this bot trades. Everything else in ASSETS is ignored.
+ACTIVE_ASSETS = {t: ASSETS[t] for t in ASSETS if t in ("BTC-USD", "ETH-USD")}
+
 
 STATE_FILENAME = "aggressive_state.json"
 POSITION_SIZE_PCT = 0.10  # 1.5% per trade — higher than standard intraday
@@ -97,10 +100,10 @@ def save_state(state: dict):
 
 def compute_aggressive_signals() -> dict:
     """Fetch 30-min candles and compute aggressive signals per asset."""
-    all_data = fetch_all_intraday(list(ASSETS.keys()), interval="30m", lookback_hours=1000)
+    all_data = fetch_all_intraday(list(ACTIVE_ASSETS.keys()), interval="30m", lookback_hours=1000)
     current = {}
 
-    for ticker in ASSETS:
+    for ticker in ACTIVE_ASSETS:
         try:
             df = all_data.get(ticker)
             if df is None or df.empty or len(df) < 50:
@@ -375,7 +378,7 @@ def main():
     # Filter assets to those listed on this Hyperliquid environment
     available = set(info.all_mids().keys())
     signals = {t: s for t, s in signals.items() if HL_SYMBOL_MAP[t] in available}
-    skipped = [t for t in ASSETS if t not in signals]
+    skipped = [t for t in ACTIVE_ASSETS if t not in signals]
     if skipped:
         print(f"Skipping unavailable assets on this env: {skipped}")
 
